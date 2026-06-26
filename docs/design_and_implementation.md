@@ -37,6 +37,8 @@ The code example contains an I2C controller through which PSOC&trade; MCU config
 
 ![](../images/i2s_audio_data_flow.svg)
 
+> **Note:** The KIT_PSE84_HMI supports four PDM microphones. However, this code example is configured to utilize only two microphones.
+
 For more details on PDM/PCM and I2S interfaces, see the [PSOC&trade; Edge MCU reference manual](https://www.infineon.com/products/microcontroller/32-bit-psoc-arm-cortex/32-bit-psoc-edge-arm#documents).
 
 <br>
