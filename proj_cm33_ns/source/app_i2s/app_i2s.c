@@ -3,39 +3,56 @@
 *
 * Description : Source file for Audio Playback via I2S.
 ********************************************************************************
- * (c) 2025-2026, Infineon Technologies AG, or an affiliate of Infineon
- * Technologies AG. All rights reserved.
- * This software, associated documentation and materials ("Software") is
- * owned by Infineon Technologies AG or one of its affiliates ("Infineon")
- * and is protected by and subject to worldwide patent protection, worldwide
- * copyright laws, and international treaty provisions. Therefore, you may use
- * this Software only as provided in the license agreement accompanying the
- * software package from which you obtained this Software. If no license
- * agreement applies, then any use, reproduction, modification, translation, or
- * compilation of this Software is prohibited without the express written
- * permission of Infineon.
- *
- * Disclaimer: UNLESS OTHERWISE EXPRESSLY AGREED WITH INFINEON, THIS SOFTWARE
- * IS PROVIDED AS-IS, WITH NO WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
- * INCLUDING, BUT NOT LIMITED TO, ALL WARRANTIES OF NON-INFRINGEMENT OF
- * THIRD-PARTY RIGHTS AND IMPLIED WARRANTIES SUCH AS WARRANTIES OF FITNESS FOR A
- * SPECIFIC USE/PURPOSE OR MERCHANTABILITY.
- * Infineon reserves the right to make changes to the Software without notice.
- * You are responsible for properly designing, programming, and testing the
- * functionality and safety of your intended application of the Software, as
- * well as complying with any legal requirements related to its use. Infineon
- * does not guarantee that the Software will be free from intrusion, data theft
- * or loss, or other breaches ("Security Breaches"), and Infineon shall have
- * no liability arising out of any Security Breaches. Unless otherwise
- * explicitly approved by Infineon, the Software may not be used in any
- * application where a failure of the Product or any consequences of the use
- * thereof can reasonably be expected to result in personal injury.
+* (c) 2025-2026, Infineon Technologies AG, or an affiliate of Infineon
+* Technologies AG. All rights reserved.
+* This software, associated documentation and materials ("Software") is
+* owned by Infineon Technologies AG or one of its affiliates ("Infineon")
+* and is protected by and subject to worldwide patent protection, worldwide
+* copyright laws, and international treaty provisions. Therefore, you may use
+* this Software only as provided in the license agreement accompanying the
+* software package from which you obtained this Software. If no license
+* agreement applies, then any use, reproduction, modification, translation, or
+* compilation of this Software is prohibited without the express written
+* permission of Infineon.
+*
+* Disclaimer: UNLESS OTHERWISE EXPRESSLY AGREED WITH INFINEON, THIS SOFTWARE
+* IS PROVIDED AS-IS, WITH NO WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+* INCLUDING, BUT NOT LIMITED TO, ALL WARRANTIES OF NON-INFRINGEMENT OF
+* THIRD-PARTY RIGHTS AND IMPLIED WARRANTIES SUCH AS WARRANTIES OF FITNESS FOR A
+* SPECIFIC USE/PURPOSE OR MERCHANTABILITY.
+* Infineon reserves the right to make changes to the Software without notice.
+* You are responsible for properly designing, programming, and testing the
+* functionality and safety of your intended application of the Software, as
+* well as complying with any legal requirements related to its use. Infineon
+* does not guarantee that the Software will be free from intrusion, data theft
+* or loss, or other breaches ("Security Breaches"), and Infineon shall have
+* no liability arising out of any Security Breaches. Unless otherwise
+* explicitly approved by Infineon, the Software may not be used in any
+* application where a failure of the Product or any consequences of the use
+* thereof can reasonably be expected to result in personal injury.
 *******************************************************************************/
 
 /*******************************************************************************
 * Header Files
 *******************************************************************************/
 #include "app_i2s.h"
+
+/*******************************************************************************
+* Macros
+*******************************************************************************/
+#if defined(CYBSP_TDM_CONTROLLER_0_ENABLED)
+    #define APP_I2S_TDM_CONFIG              CYBSP_TDM_CONTROLLER_0_config
+    #define APP_I2S_TDM_TX_IRQ              CYBSP_TDM_CONTROLLER_0_TX_IRQ
+    #define APP_I2S_TDM_STRUCT              TDM_STRUCT0
+    #define APP_I2S_TDM_STRUCT_TX           TDM_STRUCT0_TX
+#elif defined(CYBSP_TDM_CONTROLLER_1_ENABLED)
+    #define APP_I2S_TDM_CONFIG              CYBSP_TDM_CONTROLLER_1_config
+    #define APP_I2S_TDM_TX_IRQ              CYBSP_TDM_CONTROLLER_1_TX_IRQ
+    #define APP_I2S_TDM_STRUCT              TDM_STRUCT1
+    #define APP_I2S_TDM_STRUCT_TX           TDM_STRUCT1_TX
+#else
+    #error "No CYBSP_TDM_CONTROLLER instance enabled in the BSP configuration"
+#endif
 
 /*******************************************************************************
 * Global Variables
@@ -53,7 +70,7 @@ mtb_hal_i2c_cfg_t i2c_config =
 
 const cy_stc_sysint_t i2s_isr_txcfg = 
 {
-    .intrSrc = (IRQn_Type) tdm_0_interrupts_tx_0_IRQn,
+    .intrSrc = (IRQn_Type) APP_I2S_TDM_TX_IRQ,
     .intrPriority = I2S_ISR_PRIORITY
 };
 
@@ -81,16 +98,16 @@ void app_i2s_init(void)
     NVIC_EnableIRQ(i2s_isr_txcfg.intrSrc);
 
    /* Initialize the I2S */
-    cy_en_tdm_status_t volatile return_status = Cy_AudioTDM_Init(TDM_STRUCT0, 
-                                                &CYBSP_TDM_CONTROLLER_0_config);
+    cy_en_tdm_status_t volatile return_status = Cy_AudioTDM_Init(APP_I2S_TDM_STRUCT, 
+                                                &APP_I2S_TDM_CONFIG);
     if (CY_TDM_SUCCESS != return_status)
     {
         CY_ASSERT(0);
     }
 
     /* Clear TX interrupts */
-    Cy_AudioTDM_ClearTxInterrupt(TDM_STRUCT0_TX, CY_TDM_INTR_TX_MASK);
-    Cy_AudioTDM_SetTxInterruptMask(TDM_STRUCT0_TX, CY_TDM_INTR_TX_MASK);
+    Cy_AudioTDM_ClearTxInterrupt(APP_I2S_TDM_STRUCT_TX, CY_TDM_INTR_TX_MASK);
+    Cy_AudioTDM_SetTxInterruptMask(APP_I2S_TDM_STRUCT_TX, CY_TDM_INTR_TX_MASK);
 }
 
 /*******************************************************************************
@@ -173,7 +190,7 @@ void tlv_codec_i2c_init(void)
 void i2s_tx_interrupt_handler(void)
 {
     /*get intr status and look for errors*/
-    uint32_t intr = Cy_AudioTDM_GetTxInterruptStatusMasked(TDM_STRUCT0_TX);
+    uint32_t intr = Cy_AudioTDM_GetTxInterruptStatusMasked(APP_I2S_TDM_STRUCT_TX);
 
     if(CY_TDM_INTR_TX_FIFO_TRIGGER & intr)
     {
@@ -181,9 +198,9 @@ void i2s_tx_interrupt_handler(void)
         for(int i=0; i < HW_FIFO_HALF_SIZE/2; i++)
         {
             /* Write same data for L,R channels(dual mono) in FIFO */
-            Cy_AudioTDM_WriteTxData(TDM_STRUCT0_TX, 
+            Cy_AudioTDM_WriteTxData(APP_I2S_TDM_STRUCT_TX, 
                                     (uint32_t) (audio_data_ptr[i2s_txcount++]));
-            Cy_AudioTDM_WriteTxData(TDM_STRUCT0_TX, 
+            Cy_AudioTDM_WriteTxData(APP_I2S_TDM_STRUCT_TX, 
                                     (uint32_t) (audio_data_ptr[i2s_txcount++]));
         }
         /* If the end of the wave data is reached, reset i2s_txcount
@@ -200,7 +217,7 @@ void i2s_tx_interrupt_handler(void)
     }
 
     /* Clear all Tx I2S Interrupt */
-    Cy_AudioTDM_ClearTxInterrupt(TDM_STRUCT0_TX, CY_TDM_INTR_TX_MASK);
+    Cy_AudioTDM_ClearTxInterrupt(APP_I2S_TDM_STRUCT_TX, CY_TDM_INTR_TX_MASK);
 }
 
 /*******************************************************************************
@@ -217,7 +234,7 @@ void i2s_tx_interrupt_handler(void)
 *******************************************************************************/
 void app_i2s_disable(void)
 {
-    Cy_AudioTDM_DisableTx(TDM_STRUCT0_TX);
+    Cy_AudioTDM_DisableTx(APP_I2S_TDM_STRUCT_TX);
 }
 
 /*******************************************************************************
@@ -235,7 +252,7 @@ void app_i2s_disable(void)
 void app_i2s_activate(void)
 {
     /* Activate and enable I2S TX interrupts */
-    Cy_AudioTDM_ActivateTx(TDM_STRUCT0_TX);
+    Cy_AudioTDM_ActivateTx(APP_I2S_TDM_STRUCT_TX);
 }
 
 /*******************************************************************************
@@ -253,19 +270,19 @@ void app_i2s_activate(void)
 void app_i2s_enable(void)
 {
     /* Clear TX interrupts */
-    Cy_AudioTDM_ClearTxInterrupt(TDM_STRUCT0_TX, CY_TDM_INTR_TX_MASK);
-    Cy_AudioTDM_SetTxInterruptMask(TDM_STRUCT0_TX, CY_TDM_INTR_TX_MASK);
+    Cy_AudioTDM_ClearTxInterrupt(APP_I2S_TDM_STRUCT_TX, CY_TDM_INTR_TX_MASK);
+    Cy_AudioTDM_SetTxInterruptMask(APP_I2S_TDM_STRUCT_TX, CY_TDM_INTR_TX_MASK);
 
     /* Start the I2S TX */                                
-    Cy_AudioTDM_EnableTx(TDM_STRUCT0_TX);
+    Cy_AudioTDM_EnableTx(APP_I2S_TDM_STRUCT_TX);
 
     /* Fill TX FIFO before it is activated with Zeros */
     for(int i=0; i < HW_FIFO_HALF_SIZE/2; i++)
     {
         /* Write data in FIFO */
-        Cy_AudioTDM_WriteTxData(TDM0_TDM_STRUCT0_TDM_TX_STRUCT, 
+        Cy_AudioTDM_WriteTxData(APP_I2S_TDM_STRUCT_TX, 
                                 (uint32_t) (zeros_data[i]));
-        Cy_AudioTDM_WriteTxData(TDM0_TDM_STRUCT0_TDM_TX_STRUCT, 
+        Cy_AudioTDM_WriteTxData(APP_I2S_TDM_STRUCT_TX, 
                                 (uint32_t) (zeros_data[i]));
     }
     
@@ -286,5 +303,5 @@ void app_i2s_enable(void)
 void app_i2s_deactivate(void)
 {
     /* Deactivate and enable I2S TX interrupts */
-    Cy_AudioTDM_DeActivateTx(TDM_STRUCT0_TX);
+    Cy_AudioTDM_DeActivateTx(APP_I2S_TDM_STRUCT_TX);
 }

@@ -20,7 +20,7 @@ In the CM33 non-secure application, the clocks and system resources are initiali
 
 This code example shows how to record a short audio sample from a microphone and then play it on a speaker or headphone. The example uses the PDM/PCM block to interface with a digital microphone. All recorded data is stored in the internal SRAM. Once the recording completes, the I2S block starts sending data to an external audio codec TLV320DAC3100. Press the **User button 1** on the kit to record an audio sample. Once the button is released, it plays back the recorded audio when the button was pressed.
 
-The `KIT_PSE84_EVAL` kit comes with a digital microphone and TLV320DAC3100 audio codec. The PDM/PCM hardware block of PSOC&trade; Edge MCU device converts this digital signal to a quantized 16-bit value (PCM). An interrupt is triggered when there is enough data to be processed (at least 32 samples). Transfer the audio data from the Rx buffer of PDM/PCM hardware block to an array allocated in the SRAM. Once the sound is recorded, the I2S driver transfers data from the SRAM to the Tx buffer.
+The `KIT_PSE84_EVAL` and `KIT_PSE846_EVAL` kits come with a digital microphone and TLV320DAC3100 audio codec. The PDM/PCM hardware block of PSOC&trade; Edge MCU device converts this digital signal to a quantized 16-bit value (PCM). An interrupt is triggered when there is enough data to be processed (at least 32 samples). Transfer the audio data from the Rx buffer of PDM/PCM hardware block to an array allocated in the SRAM. Once the sound is recorded, the I2S driver transfers data from the SRAM to the Tx buffer.
 
 In this application, the sampling rate is configured to 16 kHz/ksps. The word length of the PDM/PCM Rx buffer and the I2S Tx buffer are set to 16 bits.
 
